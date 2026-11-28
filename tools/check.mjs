@@ -31,7 +31,7 @@ if ((header.match(/aria-current="page"/g) || []).length !== 2) problems.push('�
 const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
 if (tabCount !== 7) problems.push('移动底栏必须为七项')
 if (!header.includes('好词好句') || !tabs.includes('词句')) problems.push('词句站标签未正确生成')
-if (!footer.includes('hi@diuci.com')) problems.push('页脚缺少联系入口')
+if (/mailto:|hi@diuci\.com/.test(footer)) problems.push('页脚不得暴露明文邮箱')
 
 const meta = renderMeta({ title: '测试', description: '说明', canonical: 'https://diuci.com/', jsonLd: [{ '@type': 'WebSite' }] })
 if (!meta.includes('rel="canonical"') || !meta.includes('application/ld+json')) problems.push('SEO 元信息不完整')

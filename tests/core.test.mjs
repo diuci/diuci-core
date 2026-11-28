@@ -23,6 +23,11 @@ test('当前站在顶栏、菜单和底栏各标记一次', () => {
   assert.equal((renderFooter({ currentSite: 'k12' }).match(/aria-current="page"/g) || []).length, 1)
 })
 
+test('页脚不暴露明文邮箱', () => {
+  const footer = renderFooter({ currentSite: 'home', leftHtml: '测试' })
+  assert.doesNotMatch(footer, /mailto:|hi@diuci\.com/)
+})
+
 test('未知站点会明确失败', () => {
   assert.throws(() => getSite('missing'), /未知站点/)
 })

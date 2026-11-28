@@ -1,6 +1,6 @@
 {
   "name": "@diuci/core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "丢词夺理统一核心与 UI：导航、主题、Vue 组件、静态渲染和 SEO 工具",
