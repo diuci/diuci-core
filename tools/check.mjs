@@ -24,6 +24,8 @@ const serialized = JSON.stringify(config)
 if (/moon|inkwave|月冕|大作战/.test(serialized)) problems.push('统一体系不得包含月冕或大作战')
 const tokens = fs.readFileSync(path.join(ROOT, 'src/styles/tokens.css'), 'utf8')
 const ui = fs.readFileSync(path.join(ROOT, 'src/styles/ui.css'), 'utf8')
+const chrome = fs.readFileSync(path.join(ROOT, 'src/styles/chrome.css'), 'utf8')
+if (!chrome.includes('position:relative;z-index:60') || chrome.includes('position:sticky;top:0')) problems.push('全站顶栏应随页面滚动，不得吸顶')
 for (const needle of ['--dc-container:1160px', '--dc-control-h:44px', '--dc-fs-control:15px', '--dc-font-body:var(--round)', '--dc-fs-h1:clamp(30px,3.6vw,44px)']) {
   if (!tokens.includes(needle)) problems.push('设计令牌缺少 ' + needle)
 }
