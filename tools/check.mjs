@@ -8,7 +8,7 @@ import { ICON_PATHS } from '../src/config/icons.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'config', 'sites.json'), 'utf8'))
 const problems = []
-const expected = ['home', 'k12', 'ciju', 'jiagu', 'lian', 'zimi', 'handle']
+const expected = ['home', 'k12', 'ciju', 'jiagu', 'lian', 'zimi', 'handle', 'play']
 const ids = config.sites.map(site => site.id)
 if (JSON.stringify(ids) !== JSON.stringify(expected)) problems.push(`站点顺序应为 ${expected.join(',')}`)
 if (new Set(ids).size !== ids.length) problems.push('站点 id 重复')
@@ -29,7 +29,7 @@ const tabs = renderTabBar({ currentSite: 'k12' })
 if ((header.match(/class="dc-nav-links"/g) || []).length !== 1) problems.push('顶栏结构错误')
 if ((header.match(/aria-current="page"/g) || []).length !== 2) problems.push('顶栏当前站标记错误')
 const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
-if (tabCount !== 7) problems.push('移动底栏必须为七项')
+if (tabCount !== 8) problems.push('移动底栏必须为八项')
 if (!header.includes('好词好句') || !tabs.includes('词句')) problems.push('词句站标签未正确生成')
 if (/mailto:|hi@diuci\.com/.test(footer)) problems.push('页脚不得暴露明文邮箱')
 

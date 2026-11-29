@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { getSite, getSites, renderFooter, renderHeader, renderTabBar } from '../src/render/static.mjs'
 import { absoluteUrl, escapeHtml, renderMeta, renderRobots, renderSitemap } from '../src/render/seo.mjs'
 
-test('统一体系恰好七个站点且顺序固定', () => {
-  assert.deepEqual(getSites().map(site => site.id), ['home', 'k12', 'ciju', 'jiagu', 'lian', 'zimi', 'handle'])
+test('统一体系恰好八个站点且顺序固定', () => {
+  assert.deepEqual(getSites().map(site => site.id), ['home', 'k12', 'ciju', 'jiagu', 'lian', 'zimi', 'handle', 'play'])
 })
 
 test('桌面顶栏与移动底栏使用不同词句标签', () => {
@@ -14,7 +14,7 @@ test('桌面顶栏与移动底栏使用不同词句标签', () => {
   assert.doesNotMatch(header, /月冕|大作战/)
   assert.match(tabs, />词句</)
   const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
-  assert.equal(tabCount, 7)
+  assert.equal(tabCount, 8)
 })
 
 test('当前站在顶栏、菜单和底栏各标记一次', () => {
