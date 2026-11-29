@@ -32,7 +32,7 @@ for (const needle of ['.dc-container', '.vp-doc', '.dc-button', '.Layout .VPDoc'
 }
 
 const header = renderHeader({ currentSite: 'ciju' })
-const footer = renderFooter({ currentSite: 'home', leftHtml: '测试' })
+const footer = renderFooter()
 const tabs = renderTabBar({ currentSite: 'k12' })
 if ((header.match(/class="dc-nav-links"/g) || []).length !== 1) problems.push('顶栏结构错误')
 if ((header.match(/aria-current="page"/g) || []).length !== 2) problems.push('顶栏当前站标记错误')
@@ -40,6 +40,9 @@ const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1]
 if (tabCount !== 8) problems.push('移动底栏必须为八项')
 if (!header.includes('好词好句') || !tabs.includes('词句')) problems.push('词句站标签未正确生成')
 if (/mailto:|hi@diuci\.com/.test(footer)) problems.push('页脚不得暴露明文邮箱')
+if (!footer.includes(config.legalUrl) || !footer.includes(config.footerText)) problems.push('页脚未使用统一法律入口与文案')
+if (!header.includes(config.searchUrl) || !header.includes('class="dc-global-search"')) problems.push('顶栏缺少统一全站搜索')
+if (/aria-current/.test(footer)) problems.push('页脚不得因当前站产生差异')
 
 const meta = renderMeta({ title: '测试', description: '说明', canonical: 'https://diuci.com/', jsonLd: [{ '@type': 'WebSite' }] })
 if (!meta.includes('rel="canonical"') || !meta.includes('application/ld+json')) problems.push('SEO 元信息不完整')

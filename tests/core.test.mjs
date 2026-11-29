@@ -12,6 +12,8 @@ test('桌面顶栏与移动底栏使用不同词句标签', () => {
   const tabs = renderTabBar({ currentSite: 'ciju' })
   assert.match(header, /好词好句/)
   assert.doesNotMatch(header, /月冕|大作战/)
+  assert.match(header, /class="dc-global-search"/)
+  assert.match(header, /action="https:\/\/diuci\.com\/search\/"/)
   assert.match(tabs, />词句</)
   const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
   assert.equal(tabCount, 8)
@@ -20,11 +22,18 @@ test('桌面顶栏与移动底栏使用不同词句标签', () => {
 test('当前站在顶栏、菜单和底栏各标记一次', () => {
   assert.equal((renderHeader({ currentSite: 'k12' }).match(/aria-current="page"/g) || []).length, 2)
   assert.equal((renderTabBar({ currentSite: 'k12' }).match(/aria-current="page"/g) || []).length, 1)
-  assert.equal((renderFooter({ currentSite: 'k12' }).match(/aria-current="page"/g) || []).length, 1)
+})
+
+test('八站页脚内容完全一致并指向主站法律中心', () => {
+  const footer = renderFooter()
+  for (const site of getSites()) assert.equal(renderFooter({ currentSite: site.id }), footer)
+  assert.match(footer, /https:\/\/diuci\.com\/legal\//)
+  assert.match(footer, /中文学习与文字乐园/)
+  assert.doesNotMatch(footer, /aria-current/)
 })
 
 test('页脚不暴露明文邮箱', () => {
-  const footer = renderFooter({ currentSite: 'home', leftHtml: '测试' })
+  const footer = renderFooter()
   assert.doesNotMatch(footer, /mailto:|hi@diuci\.com/)
 })
 
