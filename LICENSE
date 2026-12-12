@@ -25,7 +25,7 @@ SOFTWARE.
 本仓是 diuci.com 首页（单文件静态页）的代码，MIT。
 
 页面上出现的古诗文内容不在 MIT 范围内：原文属公有领域（判定规则：作者卒年 ≤ 当前年 − 50，
-逐篇证据见 diuci/k12-chinese-poetry 的 authorDied 字段）；注释、译文、赏析与选篇编排
-按 CC BY 4.0 授权，署名「来源：k12-chinese-poetry / 丢词大作战」。
+逐篇证据见 diuci/chinese-language-k12 的 authorDied 字段）；注释、译文、赏析与选篇编排
+按 CC BY 4.0 授权，署名「来源：chinese-language-k12 / 丢词大作战」。
 
 完整版权与免责说明见 <https://k12.diuci.com/legal/>。侵权通知：hi@diuci.com。
