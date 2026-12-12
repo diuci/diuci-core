@@ -8,6 +8,9 @@ const DIST = path.join(ROOT, 'dist')
 
 fs.rmSync(DIST, { recursive: true, force: true })
 fs.cpSync(SRC, DIST, { recursive: true })
+// LICENSE 必须进 dist：各站 vendor 由 dist 整体复制而来，词句站构建时从 vendor 拷
+// LICENSE 进产物；此前 LICENSE 只在仓根，vendor 里根本没有，那句拷贝一直静默跳过。
+fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(DIST, 'LICENSE'))
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 fs.writeFileSync(path.join(DIST, 'version.json'), JSON.stringify({ name: pkg.name, version: pkg.version }, null, 2) + '\n')

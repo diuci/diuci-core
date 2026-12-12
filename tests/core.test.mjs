@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { getSite, getSites, renderFooter, renderHeader, renderTabBar } from '../src/render/static.mjs'
 import { absoluteUrl, escapeHtml, renderMeta, renderRobots, renderSitemap } from '../src/render/seo.mjs'
+import { selftest as themeSelftest } from '../src/runtime/theme.mjs'
+import { CHROME_ICONS } from '../src/config/icons.mjs'
 
 test('统一体系恰好八个站点且顺序固定', () => {
   assert.deepEqual(getSites().map(site => site.id), ['home', 'k12', 'ciju', 'jiagu', 'lian', 'zimi', 'handle', 'play'])
@@ -49,4 +52,19 @@ test('SEO 输出可解析且转义用户文本', () => {
   assert.doesNotMatch(meta, /<script type="application\/ld\+json">.*<测试>/)
   assert.match(renderSitemap([{ loc: 'https://diuci.com/' }]), /<loc>https:\/\/diuci.com\/<\/loc>/)
   assert.match(renderRobots({ origin: 'https://diuci.com' }), /Allow: \//)
+})
+
+test('主题机械件自检通过（含 cookie secure 标志）', () => {
+  assert.deepEqual(themeSelftest(), [])
+})
+
+test('外壳图标只有 CHROME_ICONS 一个来源，静态渲染与 Vue 组件不得手抄路径', () => {
+  const header = renderHeader({ currentSite: 'home' })
+  for (const name of ['bars', 'x', 'search', 'sun', 'moon']) {
+    assert.ok(header.includes(CHROME_ICONS[name]), `静态顶栏缺少图标 ${name}`)
+  }
+  const vue = readFileSync(new URL('../src/components/SiteHeader.vue', import.meta.url), 'utf8')
+  assert.ok(vue.includes('CHROME_ICONS'), 'SiteHeader.vue 未引用 CHROME_ICONS')
+  const literalPaths = [...vue.matchAll(/ d="([^"$]+)"/g)].map(m => m[1]).filter(d => d.startsWith('M'))
+  assert.deepEqual(literalPaths, [], 'SiteHeader.vue 存在手抄的图标路径，会与其他实现漂移')
 })
