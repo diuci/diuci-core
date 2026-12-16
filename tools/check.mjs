@@ -48,6 +48,12 @@ const chrome = fs.readFileSync(path.join(ROOT, 'src/styles/chrome.css'), 'utf8')
 const has = (text, re) => re.test(text)
 if (!has(chrome, /\.dc-nav\s*\{[^}]*position:\s*relative[^}]*z-index:\s*60/)) problems.push('全站顶栏应为 relative + z-index:60')
 if (has(chrome, /\.dc-nav\s*\{[^}]*position:\s*sticky/)) problems.push('全站顶栏应随页面滚动，不得吸顶')
+{
+  const linksRule = (chrome.match(/\.dc-nav-links\s*\{[^}]*\}/) || [''])[0]
+  if (/overflow(?:-x|-y)?\s*:\s*(?:auto|hidden|scroll|clip)/.test(linksRule)) problems.push('顶栏分组容器不得裁剪下拉面板（overflow 必须可见）')
+  if (!/overflow\s*:\s*visible/.test(linksRule)) problems.push('顶栏分组容器应显式 overflow:visible')
+  if (!/\.dc-nav-panel\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*75/.test(chrome)) problems.push('顶栏下拉面板应为 absolute + z-index:75，避免被正文盖住')
+}
 for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*44px/], ['--dc-fs-control', /--dc-fs-control:\s*15px/], ['--dc-font-body', /--dc-font-body:\s*var\(--round\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(30px,\s*3\.6vw,\s*44px\)/]]) {
   if (!has(tokens, needle[1])) problems.push('设计令牌缺少 ' + needle[0])
 }
