@@ -19,9 +19,28 @@ for (const site of config.sites) {
   if (!/^https:\/\/[a-z0-9.-]+\/$/.test(site.href)) problems.push(`${site.id} 域名格式无效`)
 }
 const ciju = config.sites.find(site => site.id === 'ciju')
-if (ciju?.label !== '好词好句' || ciju?.shortLabel !== '词句') problems.push('词句站桌面/移动标签错误')
+if (ciju?.label !== '积累馆' || ciju?.shortLabel !== '积累馆' || ciju?.brandName !== '积累馆') problems.push('积累馆桌面/移动标签错误')
+const k12 = config.sites.find(site => site.id === 'k12')
+if (k12?.label !== '学语文' || k12?.brandName !== '学语文') problems.push('学语文站点标签错误')
+if (config.brand?.name !== '丢词夺理' || config.brand?.tagline !== '大语文学习乐园' || config.brand?.slogan !== '读诗词，写汉字，说好句，玩语文') problems.push('总品牌字段不完整')
+const groupIds = ['xue', 'zan', 'dong', 'wan']
+const groups = config.groups || []
+if (JSON.stringify(groups.map(group => group.id)) !== JSON.stringify(groupIds)) problems.push(`支柱分组顺序应为 ${groupIds.join(',')}`)
+const grouped = []
+for (const group of groups) {
+  if (!group.label || !group.name || !group.blurb || !group.hub || !ICON_PATHS[group.icon]) problems.push(`分组 ${group.id} 缺少展示字段`)
+  if (!/^https:\/\/diuci\.com\/[a-z]+\/$/.test(group.hub || '')) problems.push(`分组 ${group.id} 总览地址无效`)
+  for (const id of group.sites || []) {
+    if (!ids.includes(id) || id === 'home') problems.push(`分组 ${group.id} 含非法站点 ${id}`)
+    grouped.push(id)
+  }
+}
+if (new Set(grouped).size !== grouped.length) problems.push('同一站点被分进多个支柱')
+const nonHome = ids.filter(id => id !== 'home')
+if (JSON.stringify([...grouped].sort()) !== JSON.stringify([...nonHome].sort())) problems.push('八个站点必须全部落在四个支柱分组中')
+for (const site of config.sites) if (!site.desc) problems.push(`${site.id} 缺少一句话说明`)
 const serialized = JSON.stringify(config)
-if (/moon|inkwave|月冕|大作战/.test(serialized)) problems.push('统一体系不得包含月冕或大作战')
+if (/moon\.diuci|inkwave|ink\.diuci|月冕|大作战/.test(serialized)) problems.push('统一体系不得包含月冕或大作战')
 const tokens = fs.readFileSync(path.join(ROOT, 'src/styles/tokens.css'), 'utf8')
 const ui = fs.readFileSync(path.join(ROOT, 'src/styles/ui.css'), 'utf8')
 const chrome = fs.readFileSync(path.join(ROOT, 'src/styles/chrome.css'), 'utf8')
@@ -50,11 +69,18 @@ const tabs = renderTabBar({ currentSite: 'k12' })
 }
 if ((header.match(/class="dc-nav-links"/g) || []).length !== 1) problems.push('顶栏结构错误')
 if ((header.match(/aria-current="page"/g) || []).length !== 2) problems.push('顶栏当前站标记错误')
+for (const group of groups) {
+  if (!header.includes(`aria-controls="dcNav-${group.id}"`) || !header.includes(`id="dcNav-${group.id}"`)) problems.push(`顶栏缺少 ${group.id} 下拉分组`)
+  if (!header.includes(group.hub)) problems.push(`顶栏缺少 ${group.id} 总览链接`)
+}
 const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
-if (tabCount !== 8) problems.push('移动底栏必须为八项')
-if (!header.includes('好词好句') || !tabs.includes('词句')) problems.push('词句站标签未正确生成')
+if (tabCount !== 5) problems.push('移动底栏必须为五项（首页 + 学攒懂玩）')
+for (const label of ['首页', '学', '攒', '懂', '玩']) if (!tabs.includes(`>${label}</span>`)) problems.push(`移动底栏缺少 ${label}`)
+if (!header.includes('积累馆') || !header.includes('学语文')) problems.push('学语文 / 积累馆标签未正确生成')
+if (!tabs.includes('aria-current="page"') || !tabs.includes('https://diuci.com/dong/') || !tabs.includes('https://diuci.com/wan/')) problems.push('移动底栏支柱总览链接或当前标记错误')
 if (/mailto:|hi@diuci\.com/.test(footer)) problems.push('页脚不得暴露明文邮箱')
 if (!footer.includes(config.legalUrl) || !footer.includes(config.footerText)) problems.push('页脚未使用统一法律入口与文案')
+if (config.sites.some(site => !footer.includes(`>${site.label}</a>`))) problems.push('页脚必须列出全部八个站点')
 if (!header.includes(config.searchUrl) || !header.includes('class="dc-global-search"')) problems.push('顶栏缺少统一全站搜索')
 if (/aria-current/.test(footer)) problems.push('页脚不得因当前站产生差异')
 
