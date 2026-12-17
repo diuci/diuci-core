@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { getActiveTab, getBrand, getGroups, getSite, getSites, getTabs, renderFooter, renderHeader, renderTabBar } from '../src/render/static.mjs'
+import { getActiveTab, getBrand, getGroups, getSite, getSites, getTabs, renderFooter, renderHeader, renderNotFoundPage, renderStandalonePage, renderTabBar } from '../src/render/static.mjs'
 import { absoluteUrl, escapeHtml, renderMeta, renderRobots, renderSitemap } from '../src/render/seo.mjs'
 import { selftest as themeSelftest } from '../src/runtime/theme.mjs'
 import { CHROME_ICONS } from '../src/config/icons.mjs'
@@ -103,4 +103,40 @@ test('外壳图标只有 CHROME_ICONS 一个来源，静态渲染与 Vue 组件�
   assert.ok(vue.includes('CHROME_ICONS'), 'SiteHeader.vue 未引用 CHROME_ICONS')
   const literalPaths = [...vue.matchAll(/ d="([^"$]+)"/g)].map(m => m[1]).filter(d => d.startsWith('M'))
   assert.deepEqual(literalPaths, [], 'SiteHeader.vue 存在手抄的图标路径，会与其他实现漂移')
+})
+
+test('静态独立页统一壳由核心生成并带 skip-link / main / mountChrome', () => {
+  const html = renderStandalonePage({
+    title: '独立页', description: '说明', canonical: 'https://jiagu.diuci.com/stories/ri/',
+    currentSite: 'jiagu', mainClass: 'story-page dc-page-in', mainHtml: '<h1>日</h1>',
+    stylesheets: ['/stories/core/tokens.css'], scripts: ['<script type="module">import { mountChrome } from "/stories/core/navigation.mjs";mountChrome();</script>']
+  })
+  assert.match(html, /id="main-content" class="story-page dc-page-in" tabindex="-1"/)
+  assert.match(html, /class="dc-skip-link" href="#main-content"/)
+  assert.match(html, /dc-tabbar/)
+  assert.match(html, /mountChrome\(\)/)
+  assert.match(html, /meta name="theme-color"/)
+  assert.equal((html.match(/<main\b/g) || []).length, 1)
+})
+
+test('统一 404 页带搜索、返回入口与当前站导航', () => {
+  const html = renderNotFoundPage({ currentSite: 'k12' })
+  assert.match(html, /class="dc-not-found"/)
+  assert.match(html, /action="https:\/\/diuci\.com\/search\/"/)
+  assert.match(html, /学语文/)
+  assert.equal((html.match(/<main\b/g) || []).length, 1)
+})
+
+test('progress.mjs 导出/导入与复习状态纯函数自检', async () => {
+  const mod = await import('../src/runtime/progress.mjs')
+  const site = 'k12'
+  const state = mod.emptyProgress(site)
+  state.favorites['poem:1'] = { type: 'poem', id: '1', title: '测试', url: '/poems/1', addedAt: 1 }
+  state.reviews['poem:1'] = { box: 0, due: 1, last: 0, lapses: 0 }
+  const code = mod.encodeExport(site, state)
+  assert.ok(code.startsWith('DCP1-'))
+  const decoded = mod.decodeExport(code)
+  assert.equal(decoded.site, site)
+  assert.equal(decoded.data.favorites['poem:1'].title, '测试')
+  assert.equal(mod.decodeExport('bad-code'), null)
 })

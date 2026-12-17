@@ -1,9 +1,9 @@
 {
   "name": "@diuci/core",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
-  "description": "丢词夺理统一核心与 UI：导航、主题、Vue 组件、静态渲染和 SEO 工具",
+  "description": "丢词夺理统一核心与 UI：导航、主题、进度、Vue 组件、静态渲染和 SEO 工具",
   "license": "MIT",
   "peerDependencies": {
     "vue": ">=3.5.0"
@@ -15,7 +15,9 @@
     "./config/sites.json": "./dist/config/sites.json",
     "./styles/tokens.css": "./dist/styles/tokens.css",
     "./styles/chrome.css": "./dist/styles/chrome.css",
+    "./styles/ui.css": "./dist/styles/ui.css",
     "./runtime": "./dist/runtime/navigation.mjs",
+    "./runtime/progress": "./dist/runtime/progress.mjs",
     "./render": "./dist/render/static.mjs",
     "./seo": "./dist/render/seo.mjs",
     "./vue": "./dist/components/index.mjs"

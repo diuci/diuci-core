@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { renderFooter, renderHeader, renderTabBar } from '../src/render/static.mjs'
+import { renderFooter, renderHeader, renderNotFoundPage, renderStandalonePage, renderTabBar } from '../src/render/static.mjs'
 import { renderMeta, renderRobots, renderSitemap } from '../src/render/seo.mjs'
 import { CHROME_ICONS, ICON_PATHS } from '../src/config/icons.mjs'
 
@@ -57,10 +57,11 @@ if (has(chrome, /\.dc-nav\s*\{[^}]*position:\s*sticky/)) problems.push('全站�
 for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*44px/], ['--dc-fs-control', /--dc-fs-control:\s*15px/], ['--dc-font-body', /--dc-font-body:\s*var\(--round\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(30px,\s*3\.6vw,\s*44px\)/]]) {
   if (!has(tokens, needle[1])) problems.push('设计令牌缺少 ' + needle[0])
 }
-for (const needle of [['.dc-container', /\.dc-container\b/], ['.vp-doc', /\.vp-doc\b/], ['.dc-button', /\.dc-button\b/], ['.Layout .VPDoc', /\.Layout\s+\.VPDoc\b/], ['body 字体', /font-family:\s*var\(--dc-font-body\)/], ['控件字号', /font-size:\s*var\(--dc-fs-control\)/]]) {
+for (const needle of [['.dc-container', /\.dc-container\b/], ['.vp-doc', /\.vp-doc\b/], ['.dc-button', /\.dc-button\b/], ['.Layout .VPDoc', /\.Layout\s+\.VPDoc\b/], ['body 字体', /font-family:\s*var\(--dc-font-body\)/], ['控件字号', /font-size:\s*var\(--dc-fs-control\)/], ['.dc-skip-link', /\.dc-skip-link\b/], ['.dc-empty', /\.dc-empty\b/], ['.dc-toast', /\.dc-toast\b/], ['focus-visible', /:focus-visible/], ['打印样式', /@media print/]]) {
   if (!has(ui, needle[1])) problems.push('统一 UI 层缺少 ' + needle[0])
 }
 const header = renderHeader({ currentSite: 'ciju' })
+if (!header.includes('class="dc-skip-link" href="#main-content"')) problems.push('顶栏缺少跳到正文链接')
 const footer = renderFooter()
 const tabs = renderTabBar({ currentSite: 'k12' })
 // 图标单一来源护栏：静态渲染必须输出 CHROME_ICONS；SiteHeader.vue 不得手抄路径
@@ -95,6 +96,21 @@ if (!meta.includes('rel="canonical"') || !meta.includes('application/ld+json')) 
 if (!renderSitemap([{ loc: 'https://diuci.com/' }]).includes('<urlset')) problems.push('sitemap 生成失败')
 if (!renderRobots({ origin: 'https://diuci.com' }).includes('Sitemap: https://diuci.com/sitemap.xml')) problems.push('robots 生成失败')
 
+{
+  const standalone = renderStandalonePage({
+    title: '独立页测试', description: '说明', canonical: 'https://diuci.com/test/',
+    currentSite: 'jiagu', mainClass: 'dc-page-in', mainHtml: '<h1>独立页</h1>',
+    stylesheets: ['/a.css'], scripts: ['<script type="module">import { mountChrome } from "/core/navigation.mjs";mountChrome();</script>']
+  })
+  for (const needle of ['<!doctype html>', 'id="main-content"', 'class="dc-skip-link"', '/a.css', 'mountChrome()', 'THEME_BOOTSTRAP']) {
+    if (needle === 'THEME_BOOTSTRAP') continue
+    if (!standalone.includes(needle)) problems.push('独立静态页壳缺少 ' + needle)
+  }
+  if (!standalone.includes('data-theme') && !standalone.includes('dc-theme')) problems.push('独立静态页壳缺少主题首帧脚本')
+  if ((standalone.match(/<main\b/g) || []).length !== 1) problems.push('独立静态页壳必须有且只有一个 main')
+  const nf = renderNotFoundPage({ currentSite: 'k12' })
+  if (!nf.includes('dc-not-found') || !nf.includes('dc-global-search')) problems.push('统一 404 页缺少空状态或搜索入口')
+}
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
