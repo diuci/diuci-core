@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { renderFooter, renderHeader, renderTabBar } from '../src/render/static.mjs'
+import { renderFooter, renderHeader, renderNotFoundPage, renderStandalonePage, renderTabBar } from '../src/render/static.mjs'
 import { renderMeta, renderRobots, renderSitemap } from '../src/render/seo.mjs'
 import { CHROME_ICONS, ICON_PATHS } from '../src/config/icons.mjs'
 
@@ -19,9 +19,28 @@ for (const site of config.sites) {
   if (!/^https:\/\/[a-z0-9.-]+\/$/.test(site.href)) problems.push(`${site.id} 域名格式无效`)
 }
 const ciju = config.sites.find(site => site.id === 'ciju')
-if (ciju?.label !== '好词好句' || ciju?.shortLabel !== '词句') problems.push('词句站桌面/移动标签错误')
+if (ciju?.label !== '积累馆' || ciju?.shortLabel !== '积累馆' || ciju?.brandName !== '积累馆') problems.push('积累馆桌面/移动标签错误')
+const k12 = config.sites.find(site => site.id === 'k12')
+if (k12?.label !== '学语文' || k12?.brandName !== '学语文') problems.push('学语文站点标签错误')
+if (config.brand?.name !== '丢词夺理' || config.brand?.tagline !== '大语文学习乐园' || config.brand?.slogan !== '读诗词，写汉字，说好句，玩语文') problems.push('总品牌字段不完整')
+const groupIds = ['xue', 'zan', 'dong', 'wan']
+const groups = config.groups || []
+if (JSON.stringify(groups.map(group => group.id)) !== JSON.stringify(groupIds)) problems.push(`支柱分组顺序应为 ${groupIds.join(',')}`)
+const grouped = []
+for (const group of groups) {
+  if (!group.label || !group.name || !group.blurb || !group.hub || !ICON_PATHS[group.icon]) problems.push(`分组 ${group.id} 缺少展示字段`)
+  if (!/^https:\/\/diuci\.com\/[a-z]+\/$/.test(group.hub || '')) problems.push(`分组 ${group.id} 总览地址无效`)
+  for (const id of group.sites || []) {
+    if (!ids.includes(id) || id === 'home') problems.push(`分组 ${group.id} 含非法站点 ${id}`)
+    grouped.push(id)
+  }
+}
+if (new Set(grouped).size !== grouped.length) problems.push('同一站点被分进多个支柱')
+const nonHome = ids.filter(id => id !== 'home')
+if (JSON.stringify([...grouped].sort()) !== JSON.stringify([...nonHome].sort())) problems.push('八个站点必须全部落在四个支柱分组中')
+for (const site of config.sites) if (!site.desc) problems.push(`${site.id} 缺少一句话说明`)
 const serialized = JSON.stringify(config)
-if (/moon|inkwave|月冕|大作战/.test(serialized)) problems.push('统一体系不得包含月冕或大作战')
+if (/moon\.diuci|inkwave|ink\.diuci|月冕|大作战/.test(serialized)) problems.push('统一体系不得包含月冕或大作战')
 const tokens = fs.readFileSync(path.join(ROOT, 'src/styles/tokens.css'), 'utf8')
 const ui = fs.readFileSync(path.join(ROOT, 'src/styles/ui.css'), 'utf8')
 const chrome = fs.readFileSync(path.join(ROOT, 'src/styles/chrome.css'), 'utf8')
@@ -29,13 +48,20 @@ const chrome = fs.readFileSync(path.join(ROOT, 'src/styles/chrome.css'), 'utf8')
 const has = (text, re) => re.test(text)
 if (!has(chrome, /\.dc-nav\s*\{[^}]*position:\s*relative[^}]*z-index:\s*60/)) problems.push('全站顶栏应为 relative + z-index:60')
 if (has(chrome, /\.dc-nav\s*\{[^}]*position:\s*sticky/)) problems.push('全站顶栏应随页面滚动，不得吸顶')
+{
+  const linksRule = (chrome.match(/\.dc-nav-links\s*\{[^}]*\}/) || [''])[0]
+  if (/overflow(?:-x|-y)?\s*:\s*(?:auto|hidden|scroll|clip)/.test(linksRule)) problems.push('顶栏分组容器不得裁剪下拉面板（overflow 必须可见）')
+  if (!/overflow\s*:\s*visible/.test(linksRule)) problems.push('顶栏分组容器应显式 overflow:visible')
+  if (!/\.dc-nav-panel\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*75/.test(chrome)) problems.push('顶栏下拉面板应为 absolute + z-index:75，避免被正文盖住')
+}
 for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*44px/], ['--dc-fs-control', /--dc-fs-control:\s*15px/], ['--dc-font-body', /--dc-font-body:\s*var\(--round\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(30px,\s*3\.6vw,\s*44px\)/]]) {
   if (!has(tokens, needle[1])) problems.push('设计令牌缺少 ' + needle[0])
 }
-for (const needle of [['.dc-container', /\.dc-container\b/], ['.vp-doc', /\.vp-doc\b/], ['.dc-button', /\.dc-button\b/], ['.Layout .VPDoc', /\.Layout\s+\.VPDoc\b/], ['body 字体', /font-family:\s*var\(--dc-font-body\)/], ['控件字号', /font-size:\s*var\(--dc-fs-control\)/]]) {
+for (const needle of [['.dc-container', /\.dc-container\b/], ['.vp-doc', /\.vp-doc\b/], ['.dc-button', /\.dc-button\b/], ['.Layout .VPDoc', /\.Layout\s+\.VPDoc\b/], ['body 字体', /font-family:\s*var\(--dc-font-body\)/], ['控件字号', /font-size:\s*var\(--dc-fs-control\)/], ['.dc-skip-link', /\.dc-skip-link\b/], ['.dc-empty', /\.dc-empty\b/], ['.dc-toast', /\.dc-toast\b/], ['focus-visible', /:focus-visible/], ['打印样式', /@media print/]]) {
   if (!has(ui, needle[1])) problems.push('统一 UI 层缺少 ' + needle[0])
 }
 const header = renderHeader({ currentSite: 'ciju' })
+if (!header.includes('class="dc-skip-link" href="#main-content"')) problems.push('顶栏缺少跳到正文链接')
 const footer = renderFooter()
 const tabs = renderTabBar({ currentSite: 'k12' })
 // 图标单一来源护栏：静态渲染必须输出 CHROME_ICONS；SiteHeader.vue 不得手抄路径
@@ -50,11 +76,18 @@ const tabs = renderTabBar({ currentSite: 'k12' })
 }
 if ((header.match(/class="dc-nav-links"/g) || []).length !== 1) problems.push('顶栏结构错误')
 if ((header.match(/aria-current="page"/g) || []).length !== 2) problems.push('顶栏当前站标记错误')
+for (const group of groups) {
+  if (!header.includes(`aria-controls="dcNav-${group.id}"`) || !header.includes(`id="dcNav-${group.id}"`)) problems.push(`顶栏缺少 ${group.id} 下拉分组`)
+  if (!header.includes(group.hub)) problems.push(`顶栏缺少 ${group.id} 总览链接`)
+}
 const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
-if (tabCount !== 8) problems.push('移动底栏必须为八项')
-if (!header.includes('好词好句') || !tabs.includes('词句')) problems.push('词句站标签未正确生成')
+if (tabCount !== 5) problems.push('移动底栏必须为五项（首页 + 学攒懂玩）')
+for (const label of ['首页', '学', '攒', '懂', '玩']) if (!tabs.includes(`>${label}</span>`)) problems.push(`移动底栏缺少 ${label}`)
+if (!header.includes('积累馆') || !header.includes('学语文')) problems.push('学语文 / 积累馆标签未正确生成')
+if (!tabs.includes('aria-current="page"') || !tabs.includes('https://diuci.com/dong/') || !tabs.includes('https://diuci.com/wan/')) problems.push('移动底栏支柱总览链接或当前标记错误')
 if (/mailto:|hi@diuci\.com/.test(footer)) problems.push('页脚不得暴露明文邮箱')
 if (!footer.includes(config.legalUrl) || !footer.includes(config.footerText)) problems.push('页脚未使用统一法律入口与文案')
+if (config.sites.some(site => !footer.includes(`>${site.label}</a>`))) problems.push('页脚必须列出全部八个站点')
 if (!header.includes(config.searchUrl) || !header.includes('class="dc-global-search"')) problems.push('顶栏缺少统一全站搜索')
 if (/aria-current/.test(footer)) problems.push('页脚不得因当前站产生差异')
 
@@ -63,6 +96,21 @@ if (!meta.includes('rel="canonical"') || !meta.includes('application/ld+json')) 
 if (!renderSitemap([{ loc: 'https://diuci.com/' }]).includes('<urlset')) problems.push('sitemap 生成失败')
 if (!renderRobots({ origin: 'https://diuci.com' }).includes('Sitemap: https://diuci.com/sitemap.xml')) problems.push('robots 生成失败')
 
+{
+  const standalone = renderStandalonePage({
+    title: '独立页测试', description: '说明', canonical: 'https://diuci.com/test/',
+    currentSite: 'jiagu', mainClass: 'dc-page-in', mainHtml: '<h1>独立页</h1>',
+    stylesheets: ['/a.css'], scripts: ['<script type="module">import { mountChrome } from "/core/navigation.mjs";mountChrome();</script>']
+  })
+  for (const needle of ['<!doctype html>', 'id="main-content"', 'class="dc-skip-link"', '/a.css', 'mountChrome()', 'THEME_BOOTSTRAP']) {
+    if (needle === 'THEME_BOOTSTRAP') continue
+    if (!standalone.includes(needle)) problems.push('独立静态页壳缺少 ' + needle)
+  }
+  if (!standalone.includes('data-theme') && !standalone.includes('dc-theme')) problems.push('独立静态页壳缺少主题首帧脚本')
+  if ((standalone.match(/<main\b/g) || []).length !== 1) problems.push('独立静态页壳必须有且只有一个 main')
+  const nf = renderNotFoundPage({ currentSite: 'k12' })
+  if (!nf.includes('dc-not-found') || !nf.includes('dc-global-search')) problems.push('统一 404 页缺少空状态或搜索入口')
+}
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
