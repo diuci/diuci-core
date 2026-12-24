@@ -13,10 +13,11 @@ test('统一体系恰好八个站点且顺序固定', () => {
 test('四支柱分组覆盖除首页外的全部站点且顺序固定', () => {
   const groups = getGroups()
   assert.deepEqual(groups.map(group => group.id), ['xue', 'zan', 'dong', 'wan'])
-  assert.deepEqual(groups.map(group => group.label), ['学', '攒', '懂', '玩'])
+  assert.deepEqual(groups.map(group => group.label), ['读诗', '好句', '汉字', '游戏'])
   assert.deepEqual(groups.map(group => group.sites), [['k12'], ['ciju'], ['jiagu', 'zimi', 'handle'], ['play', 'lian']])
   assert.equal(groups[0].hub, 'https://diuci.com/xue/')
   assert.equal(groups[3].hub, 'https://diuci.com/wan/')
+  assert.equal(getBrand().tagline, '中文游乐园')
   assert.equal(getBrand().slogan, '读诗词，写汉字，说好句，玩语文')
 })
 
@@ -39,9 +40,9 @@ test('当前站在顶栏、菜单和底栏各标记一次', () => {
   assert.equal((renderTabBar({ currentSite: 'k12' }).match(/aria-current="page"/g) || []).length, 1)
 })
 
-test('移动底栏为五格：首页 + 学攒懂玩四个支柱', () => {
+test('移动底栏为五格：首页 + 读诗 / 好句 / 汉字 / 游戏四个方向', () => {
   const tabs = getTabs()
-  assert.deepEqual(tabs.map(tab => tab.label), ['首页', '学', '攒', '懂', '玩'])
+  assert.deepEqual(tabs.map(tab => tab.label), ['首页', '读诗', '好句', '汉字', '游戏'])
   assert.deepEqual(tabs.map(tab => tab.href), ['https://diuci.com/', 'https://k12.diuci.com/', 'https://ciju.diuci.com/', 'https://diuci.com/dong/', 'https://diuci.com/wan/'])
   assert.equal(getActiveTab('home'), 'home')
   assert.equal(getActiveTab('k12'), 'xue')
@@ -65,7 +66,8 @@ test('八站页脚内容完全一致并指向主站法律中心', () => {
   const footer = renderFooter()
   for (const site of getSites()) assert.equal(renderFooter({ currentSite: site.id }), footer)
   assert.match(footer, /https:\/\/diuci\.com\/legal\//)
-  assert.match(footer, /大语文学习乐园/)
+  assert.match(footer, /中文游乐园/)
+  assert.doesNotMatch(footer, /大语文学习乐园/)
   assert.match(footer, /学语文/)
   assert.match(footer, /积累馆/)
   assert.doesNotMatch(footer, /aria-current/)
@@ -101,8 +103,20 @@ test('外壳图标只有 CHROME_ICONS 一个来源，静态渲染与 Vue 组件�
   }
   const vue = readFileSync(new URL('../src/components/SiteHeader.vue', import.meta.url), 'utf8')
   assert.ok(vue.includes('CHROME_ICONS'), 'SiteHeader.vue 未引用 CHROME_ICONS')
+  assert.ok(vue.includes('ICON_PATHS'), 'SiteHeader.vue 未引用 ICON_PATHS 方向图标')
   const literalPaths = [...vue.matchAll(/ d="([^"$]+)"/g)].map(m => m[1]).filter(d => d.startsWith('M'))
   assert.deepEqual(literalPaths, [], 'SiteHeader.vue 存在手抄的图标路径，会与其他实现漂移')
+})
+
+test('v2 导航方向：读诗 / 好句 / 汉字 / 游戏带图标与方向色标记', () => {
+  const header = renderHeader({ currentSite: 'jiagu' })
+  for (const label of ['读诗', '好句', '汉字', '游戏']) assert.ok(header.includes(`</svg>${label}<svg class="dc-caret"`), `顶栏按钮缺少图标或文字 ${label}`)
+  for (const id of ['xue', 'zan', 'dong', 'wan']) assert.ok(header.includes(`data-group="${id}"`), `顶栏缺少 data-group=${id}`)
+  assert.match(header, /<svg class="dc-nav-gicon"/)
+  assert.match(renderTabBar({ currentSite: 'home' }), /<span class="tx">读诗<\/span>/)
+  const notFound = renderNotFoundPage({ currentSite: 'k12' })
+  assert.match(notFound, /四个方向，随便逛逛/)
+  assert.doesNotMatch(notFound, /四个学习入口/)
 })
 
 test('静态独立页统一壳由核心生成并带 skip-link / main / mountChrome', () => {

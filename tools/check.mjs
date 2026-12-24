@@ -22,10 +22,12 @@ const ciju = config.sites.find(site => site.id === 'ciju')
 if (ciju?.label !== '积累馆' || ciju?.shortLabel !== '积累馆' || ciju?.brandName !== '积累馆') problems.push('积累馆桌面/移动标签错误')
 const k12 = config.sites.find(site => site.id === 'k12')
 if (k12?.label !== '学语文' || k12?.brandName !== '学语文') problems.push('学语文站点标签错误')
-if (config.brand?.name !== '丢词夺理' || config.brand?.tagline !== '大语文学习乐园' || config.brand?.slogan !== '读诗词，写汉字，说好句，玩语文') problems.push('总品牌字段不完整')
+if (config.brand?.name !== '丢词夺理' || config.brand?.tagline !== '中文游乐园' || config.brand?.slogan !== '读诗词，写汉字，说好句，玩语文') problems.push('总品牌字段不完整（v2 副品牌应为 中文游乐园）')
 const groupIds = ['xue', 'zan', 'dong', 'wan']
+const groupLabels = ['读诗', '好句', '汉字', '游戏']
 const groups = config.groups || []
 if (JSON.stringify(groups.map(group => group.id)) !== JSON.stringify(groupIds)) problems.push(`支柱分组顺序应为 ${groupIds.join(',')}`)
+if (JSON.stringify(groups.map(group => group.label)) !== JSON.stringify(groupLabels)) problems.push(`导航分组名应为 ${groupLabels.join('/')}（儿童看得懂的动作词）`)
 const grouped = []
 for (const group of groups) {
   if (!group.label || !group.name || !group.blurb || !group.hub || !ICON_PATHS[group.icon]) problems.push(`分组 ${group.id} 缺少展示字段`)
@@ -54,12 +56,21 @@ if (has(chrome, /\.dc-nav\s*\{[^}]*position:\s*sticky/)) problems.push('全站�
   if (!/overflow\s*:\s*visible/.test(linksRule)) problems.push('顶栏分组容器应显式 overflow:visible')
   if (!/\.dc-nav-panel\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*75/.test(chrome)) problems.push('顶栏下拉面板应为 absolute + z-index:75，避免被正文盖住')
 }
-for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*44px/], ['--dc-fs-control', /--dc-fs-control:\s*15px/], ['--dc-font-body', /--dc-font-body:\s*var\(--round\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(30px,\s*3\.6vw,\s*44px\)/]]) {
+for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*48px/], ['--dc-fs-control', /--dc-fs-control:\s*16px/], ['--dc-font-body', /--dc-font-body:\s*var\(--sans\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(32px,\s*4vw,\s*48px\)/], ['--dc-tap-h', /--dc-tap-h:\s*48px/], ['--dc-fs-body', /--dc-fs-body:\s*17px/], ['方向色-读诗', /--dc-g-xue:\s*#b23a25/], ['方向色-好句', /--dc-g-zan:\s*#8c5e16/], ['方向色-汉字', /--dc-g-dong:\s*#3f6e5e/], ['方向色-游戏', /--dc-g-wan:\s*#3c5a78/], ['游乐园点色', /--sun:\s*#f0a81c/]]) {
   if (!has(tokens, needle[1])) problems.push('设计令牌缺少 ' + needle[0])
 }
+// v2 亲和力护栏：标题圆体、正文系统圆体；导航按钮有方向图标；三个圆钮热区外扩
+if (!/--dc-font-heading:\s*var\(--round\)/.test(tokens)) problems.push('设计令牌缺少 --dc-font-heading: var(--round)')
+if (!/--round:"ZCOOL KuaiLe","PingFang SC"/.test(tokens)) problems.push('--round 应回退到系统圆体栈（PingFang SC 优先）')
+if (!/--sans:"PingFang SC","HarmonyOS Sans SC"/.test(tokens)) problems.push('--sans 应为系统圆体优先栈')
+if (!/\.dc-nav-gicon\s*\{/.test(chrome)) problems.push('顶栏分组按钮缺少方向图标样式 .dc-nav-gicon')
+if (!/\.dc-tab\.on\s*\{[^}]*color:\s*var\(--g/.test(chrome)) problems.push('移动底栏当前项应使用方向色（--g）高亮')
+if (!/\.dc-nav-gbtn\{[^}]*min-height|\.dc-nav-gbtn\{[^}]*height:\s*44px/.test(chrome)) problems.push('顶栏导航按钮热区应 ≥ 44px')
 for (const needle of [['.dc-container', /\.dc-container\b/], ['.vp-doc', /\.vp-doc\b/], ['.dc-button', /\.dc-button\b/], ['.Layout .VPDoc', /\.Layout\s+\.VPDoc\b/], ['body 字体', /font-family:\s*var\(--dc-font-body\)/], ['控件字号', /font-size:\s*var\(--dc-fs-control\)/], ['.dc-skip-link', /\.dc-skip-link\b/], ['.dc-empty', /\.dc-empty\b/], ['.dc-toast', /\.dc-toast\b/], ['focus-visible', /:focus-visible/], ['打印样式', /@media print/]]) {
   if (!has(ui, needle[1])) problems.push('统一 UI 层缺少 ' + needle[0])
 }
+if (!/outline:\s*3px solid var\(--dc-focus\)/.test(ui)) problems.push('焦点环应为 3px 可见描边')
+if (!/html body input\[type="search"\][\s\S]*?font-size:\s*16px/.test(ui)) problems.push('输入框字号应 ≥ 16px（防 iOS 自动放大）')
 const header = renderHeader({ currentSite: 'ciju' })
 if (!header.includes('class="dc-skip-link" href="#main-content"')) problems.push('顶栏缺少跳到正文链接')
 const footer = renderFooter()
@@ -82,7 +93,11 @@ for (const group of groups) {
 }
 const tabCount = [...tabs.matchAll(/class="([^"]*)"/g)].filter(match => match[1].split(/\s+/).includes('dc-tab')).length
 if (tabCount !== 5) problems.push('移动底栏必须为五项（首页 + 学攒懂玩）')
-for (const label of ['首页', '学', '攒', '懂', '玩']) if (!tabs.includes(`>${label}</span>`)) problems.push(`移动底栏缺少 ${label}`)
+for (const label of ['首页', '读诗', '好句', '汉字', '游戏']) if (!tabs.includes(`>${label}</span>`)) problems.push(`移动底栏缺少 ${label}`)
+for (const group of groups) {
+  if (!header.includes(`data-group="${group.id}"`)) problems.push(`顶栏缺少分组方向标记 data-group=${group.id}`)
+  if (!header.includes('class="dc-nav-gicon"')) problems.push('顶栏缺少方向图标')
+}
 if (!header.includes('积累馆') || !header.includes('学语文')) problems.push('学语文 / 积累馆标签未正确生成')
 if (!tabs.includes('aria-current="page"') || !tabs.includes('https://diuci.com/dong/') || !tabs.includes('https://diuci.com/wan/')) problems.push('移动底栏支柱总览链接或当前标记错误')
 if (/mailto:|hi@diuci\.com/.test(footer)) problems.push('页脚不得暴露明文邮箱')
