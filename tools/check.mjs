@@ -126,6 +126,29 @@ if (!renderRobots({ origin: 'https://diuci.com' }).includes('Sitemap: https://di
   const nf = renderNotFoundPage({ currentSite: 'k12' })
   if (!nf.includes('dc-not-found') || !nf.includes('dc-global-search')) problems.push('统一 404 页缺少空状态或搜索入口')
 }
+// ── v2.3 核心止血守卫（2026-12-29）：下面每条都对应审计报告里一处实测回归 ──
+if (!/\*,\s*\*::before,\s*\*::after\s*\{[^}]*box-sizing:\s*border-box/.test(ui)) problems.push('ui.css 缺少全局 box-sizing:border-box（P0-1：无 reset 的站 a.dc-button 会变 70px）')
+{
+  const btnRule = (chrome.match(/\.dc-button\s*\{[^}]*\}/) || [''])[0]
+  if (!/line-height\s*:\s*1\.2/.test(btnRule)) problems.push('.dc-button 必须显式 line-height（P0-1：<a> 继承 1.8 会比 <button> 高 3px）')
+  const chipRule = (chrome.match(/\.dc-chip\s*\{[^}]*\}/) || [''])[0]
+  if (!/min-height\s*:\s*36px/.test(chipRule)) problems.push('.dc-chip 默认应为 36px 小胶囊（操作型入口另设 44px）')
+  const toolRule = (chrome.match(/\.dc-tool-btn\s*\{[^}]*\}/) || [''])[0]
+  if (!/width\s*:\s*44px[^}]*height\s*:\s*44px|height\s*:\s*44px[^}]*width\s*:\s*44px/.test(toolRule)) problems.push('.dc-tool-btn 应为 44×44 圆钮（P0-5：曾被 min-height:48 拉成 40×48 椭圆）')
+  const brandRule = (chrome.match(/\.dc-brand-s\s*\{[^}]*\}/) || [''])[0]
+  if (!/font-size\s*:\s*1[3-9]px/.test(brandRule)) problems.push('.dc-brand-s 字号应 ≥13px（P0-6：品牌副题原为 11px/窄屏 10px）')
+  if (/\.dc-tool-btn[^{]*\{[^}]*min-height\s*:\s*var\(--dc-control-h\)/.test(ui)) problems.push('ui.css 不得再把 .dc-tool-btn 拉进 48px 控件家族')
+}
+if (!/html body \.dc-foot nav a\s*\{[^}]*color:\s*var\(--ink-soft\)/.test(ui)) problems.push('ui.css 缺少页脚链接覆写（P0-3：裸链接朱砂规则会把整排页脚刷红）')
+const stripCssComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '')
+if (/--card-bg\b/.test(stripCssComments(ui))) problems.push('ui.css 仍引用未定义令牌 --card-bg（P0-4）')
+for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+  const re = new RegExp(`--dc-day-${n}\\s*:\\s*#[0-9a-fA-F]{6}`)
+  const hits = (tokens.match(new RegExp(re, 'g')) || []).length
+  if (hits < 3) problems.push(`tokens.css 的 --dc-day-${n} 必须有亮色 + 暗色两套（含 prefers-color-scheme 首帧回退，共 3 处）`)
+}
+if (!/:root\[data-text-size="large"\]\s*\{\s*zoom:\s*1\.12/.test(ui)) problems.push('ui.css 大字模式缺少根 zoom 兜底（P0-7：站点 px 小字不随 --dc-fs-* 放大）')
+if (!/\.VPLocalNav button\s*\{[^}]*min-height:\s*44px/.test(ui)) problems.push('ui.css 应将 VitePress 移动目录/回到顶部按钮规范到 44px 胶囊')
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
