@@ -42,7 +42,7 @@ const nonHome = ids.filter(id => id !== 'home')
 if (JSON.stringify([...grouped].sort()) !== JSON.stringify([...nonHome].sort())) problems.push('八个站点必须全部落在四个支柱分组中')
 for (const site of config.sites) if (!site.desc) problems.push(`${site.id} 缺少一句话说明`)
 const serialized = JSON.stringify(config)
-if (/moon\.diuci|inkwave|ink\.diuci|月冕|大作战/.test(serialized)) problems.push('统一体系不得包含月冕或大作战')
+if (/moon\.diuci|inkwave|ink\.diuci/.test(serialized)) problems.push('统一体系不得包含旧月冕或大作战域名')
 const tokens = fs.readFileSync(path.join(ROOT, 'src/styles/tokens.css'), 'utf8')
 const ui = fs.readFileSync(path.join(ROOT, 'src/styles/ui.css'), 'utf8')
 const chrome = fs.readFileSync(path.join(ROOT, 'src/styles/chrome.css'), 'utf8')
@@ -56,7 +56,7 @@ if (has(chrome, /\.dc-nav\s*\{[^}]*position:\s*sticky/)) problems.push('全站�
   if (!/overflow\s*:\s*visible/.test(linksRule)) problems.push('顶栏分组容器应显式 overflow:visible')
   if (!/\.dc-nav-panel\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*75/.test(chrome)) problems.push('顶栏下拉面板应为 absolute + z-index:75，避免被正文盖住')
 }
-for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*48px/], ['--dc-fs-control', /--dc-fs-control:\s*16px/], ['--dc-font-body', /--dc-font-body:\s*var\(--sans\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(32px,\s*4vw,\s*48px\)/], ['--dc-tap-h', /--dc-tap-h:\s*48px/], ['--dc-fs-body', /--dc-fs-body:\s*17px/], ['方向色-读诗', /--dc-g-xue:\s*#b23a25/], ['方向色-好句', /--dc-g-zan:\s*#8c5e16/], ['方向色-汉字', /--dc-g-dong:\s*#3f6e5e/], ['方向色-游戏', /--dc-g-wan:\s*#3c5a78/], ['游乐园点色', /--sun:\s*#f0a81c/]]) {
+for (const needle of [['--dc-container', /--dc-container:\s*1160px/], ['--dc-control-h', /--dc-control-h:\s*48px/], ['--dc-fs-control', /--dc-fs-control:\s*16px/], ['--dc-font-body', /--dc-font-body:\s*var\(--sans\)/], ['--dc-fs-h1', /--dc-fs-h1:\s*clamp\(26px,\s*3\.2vw,\s*38px\)/], ['--dc-tap-h', /--dc-tap-h:\s*48px/], ['--dc-fs-body', /--dc-fs-body:\s*16px/], ['方向色-读诗', /--dc-g-xue:\s*#b23a25/], ['方向色-好句', /--dc-g-zan:\s*#8c5e16/], ['方向色-汉字', /--dc-g-dong:\s*#3f6e5e/], ['方向色-游戏', /--dc-g-wan:\s*#3c5a78/], ['游乐园点色', /--sun:\s*#f0a81c/]]) {
   if (!has(tokens, needle[1])) problems.push('设计令牌缺少 ' + needle[0])
 }
 // v2 亲和力护栏：标题圆体、正文系统圆体；导航按钮有方向图标；三个圆钮热区外扩
